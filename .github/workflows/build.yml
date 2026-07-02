@@ -108,9 +108,47 @@ jobs:
       # Android Screenshots
       - name: Install ImageMagick
         run: |
-          curl -L https://imagemagick.org/archive/binaries/magick -o magick
-          chmod +x magick
-          sudo mv magick /usr/local/bin/magick
+          set -u
+
+          install_static_magick() {
+            echo "Downloading static ImageMagick binary..."
+            # -f: fail on HTTP errors, -S: show errors, -L: follow redirects,
+            # --retry: survive transient network/CDN hiccups.
+            if ! curl -fSL --retry 3 --retry-delay 5 \
+                  https://imagemagick.org/archive/binaries/magick -o magick; then
+              echo "Download failed."
+              return 1
+            fi
+            # Guard against a saved HTML error page being chmod'd and "run" as a
+            # binary (the original failure: 'magick: 2: Syntax error: newline unexpected').
+            if ! file magick | grep -qi 'ELF'; then
+              echo "Downloaded file is not an ELF executable:"
+              file magick
+              return 1
+            fi
+            chmod +x magick
+            sudo mv magick /usr/local/bin/magick
+          }
+
+          install_apt_magick() {
+            echo "Falling back to apt ImageMagick..."
+            sudo apt-get update
+            sudo apt-get install -y imagemagick
+            # ImageMagick 6 (Ubuntu default) ships 'convert'/'identify' but no
+            # unified 'magick' command, so provide a small shim for the fastlane
+            # lanes that invoke `magick`.
+            if ! command -v magick >/dev/null 2>&1; then
+              printf '%s\n' '#!/bin/sh' \
+                'if [ "$1" = "identify" ]; then shift; exec identify "$@"; fi' \
+                'exec convert "$@"' | sudo tee /usr/local/bin/magick >/dev/null
+              sudo chmod +x /usr/local/bin/magick
+            fi
+          }
+
+          install_static_magick || install_apt_magick
+
+          # Verify a working `magick` command is on PATH (fails the step loudly otherwise).
+          magick -version
 
       - name: Enable KVM for emulator acceleration
         run: |
