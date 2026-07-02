@@ -209,7 +209,8 @@ jobs:
   build-apple:
     name: Build iOS & macOS
     runs-on: macos-latest
-    timeout-minutes: 40
+    # Bumped from 40 to leave headroom for the iOS screenshot retry below.
+    timeout-minutes: 55
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -312,7 +313,48 @@ jobs:
         run: mkdir -p screenshots/ios
 
       - name: Generate iOS screenshots
-        run: fastlane ios screenshots
+        # `flutter drive` on the iOS simulator intermittently hangs after the
+        # Xcode build with no further output, which otherwise burns the whole
+        # job timeout. Bound each attempt with a watchdog and retry once with a
+        # freshly rebooted simulator.
+        run: |
+          set +e
+          PER_ATTEMPT_TIMEOUT=720   # 12 min; a healthy run takes ~3-4 min
+          MAX_ATTEMPTS=2
+          attempt=1
+          while [ "$attempt" -le "$MAX_ATTEMPTS" ]; do
+            echo "::group::iOS screenshots attempt $attempt/$MAX_ATTEMPTS"
+            fastlane ios screenshots &
+            fl_pid=$!
+            (
+              sleep "$PER_ATTEMPT_TIMEOUT"
+              echo "Per-attempt timeout (${PER_ATTEMPT_TIMEOUT}s) reached; terminating screenshot run"
+              kill -TERM "$fl_pid" 2>/dev/null
+              sleep 10
+              kill -KILL "$fl_pid" 2>/dev/null
+            ) &
+            wd_pid=$!
+            wait "$fl_pid"
+            status=$?
+            kill "$wd_pid" 2>/dev/null
+            wait "$wd_pid" 2>/dev/null
+            echo "::endgroup::"
+            if [ "$status" -eq 0 ]; then
+              echo "iOS screenshots succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "Attempt $attempt failed/timed out (exit $status)."
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              echo "Rebooting simulator $SIMULATOR_ID before retry..."
+              xcrun simctl shutdown "$SIMULATOR_ID" 2>/dev/null || true
+              sleep 5
+              xcrun simctl boot "$SIMULATOR_ID" 2>/dev/null || true
+              xcrun simctl bootstatus "$SIMULATOR_ID" -b 2>/dev/null || true
+            fi
+            attempt=$((attempt + 1))
+          done
+          echo "iOS screenshots failed after ${MAX_ATTEMPTS} attempts"
+          exit 1
 
       - name: Cache Fastlane frameit device frames
         uses: actions/cache@v4
