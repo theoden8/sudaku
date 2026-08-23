@@ -1571,20 +1571,24 @@ class SudokuScreenState extends State<SudokuScreen> {
   bool? _tutorialSavedAutoComplete;
 
   BitArray? _tutorialCells = null;
-  void _selectTutorialCells() {
-    // Select only cells that are currently empty (not hints and not filled)
-    this._tutorialCells = BitArray(sd!.ne4)
-      ..setBits(
-          sd!.getUnsolvedRandomBC()
-        .asIntIterable()
-        .where((ind) => !sd!.isHint(ind) && sd![ind] == 0));
-    if(this._tutorialCells == null || this._tutorialCells!.isEmpty) {
-      this._tutorialCells = BitArray(sd!.ne4);
+
+  // Picks the group of empty cells the tutorial asks the user to select.
+  //
+  // The lesson ends with an "All different" constraint over that group, and
+  // that option stays disabled below two selected cells, so only a row,
+  // column or box holding at least two empty cells can host it. Returns null
+  // when the puzzle has none - a fully (or almost fully) filled grid would
+  // otherwise start a tutorial that can never be finished.
+  BitArray? _pickTutorialCells() {
+    if(sd == null) {
+      return null;
     }
-    DebugLog.instance.d(
-      'tutorial cells selected: ${this._tutorialCells!.asIntIterable().toList()}',
-      tag: 'tutorial',
-    );
+    final bc = sd!.getRandomBCWithEmptyCells(minEmpty: 2);
+    if(bc == null) {
+      return null;
+    }
+    return BitArray(sd!.ne4)
+      ..setBits(bc.asIntIterable().where((ind) => sd![ind] == 0));
   }
 
   Future<void> _completeTutorial() async {
@@ -1636,6 +1640,26 @@ class SudokuScreenState extends State<SudokuScreen> {
         duration: const Duration(seconds: 2),
         content: Text(
           'This constraint already exists.',
+          style: TextStyle(color: theme.mutedPrimary),
+        ),
+      ),
+    );
+  }
+
+  // Explains why the "Tutorial" toolbar entry did not open the lesson.
+  void _showTutorialUnavailableMessage() {
+    if (!mounted) return;
+    final theme = widget.sudokuThemeFunc(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 4),
+        content: Text(
+          'The tutorial needs a row, column or box with at least two empty '
+          'cells. Start a new puzzle to run it.',
           style: TextStyle(color: theme.mutedPrimary),
         ),
       ),
@@ -1790,6 +1814,18 @@ class SudokuScreenState extends State<SudokuScreen> {
       if (tutorialDone) return;
     }
 
+    // Don't offer what cannot be run: a puzzle with nothing left to teach on
+    // would start a tutorial the user could not finish, with the toolbar
+    // hidden for the rest of it.
+    if (this._pickTutorialCells() == null) {
+      DebugLog.instance.w(
+        'Tutorial unavailable: no row, column or box with two empty cells',
+        tag: 'tutorial',
+      );
+      if (force) this._showTutorialUnavailableMessage();
+      return;
+    }
+
     final theme = widget.sudokuThemeFunc(context);
     return showDialog<void>(
       context: this.context,
@@ -1858,6 +1894,18 @@ class SudokuScreenState extends State<SudokuScreen> {
               child: const Text('Start Tutorial'),
               onPressed: () {
                 Navigator.of(ctx).pop();
+                // Pick the cells now rather than when the offer was built:
+                // the puzzle may have finished loading in between.
+                final tutorialCells = this._pickTutorialCells();
+                if (tutorialCells == null) {
+                  DebugLog.instance.w(
+                    'Tutorial unavailable: no row, column or box with two '
+                    'empty cells',
+                    tag: 'tutorial',
+                  );
+                  this._showTutorialUnavailableMessage();
+                  return;
+                }
                 DebugLog.instance.i(
                   'Tutorial started (autoComplete was '
                   '${sd!.assist.autoComplete})',
@@ -1866,7 +1914,12 @@ class SudokuScreenState extends State<SudokuScreen> {
                 // Disable auto-complete during tutorial to prevent cells from being filled
                 this._tutorialSavedAutoComplete = sd!.assist.autoComplete;
                 sd!.assist.autoComplete = false;
-                this._selectTutorialCells();
+                this._tutorialCells = tutorialCells;
+                DebugLog.instance.d(
+                  'tutorial cells selected: '
+                  '${tutorialCells.asIntIterable().toList()}',
+                  tag: 'tutorial',
+                );
                 this._showTutorial = true;
                 this._tutorialStage = 0;
                 this.runSetState();

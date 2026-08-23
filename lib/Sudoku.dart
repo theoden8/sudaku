@@ -239,29 +239,48 @@ class Sudoku {
     }
   }
 
-  BitArray getRandomBC(dynamic rng) {
-    int r = rng.nextInt(3);
-    var bc_ind = rng.nextInt(this.ne2);
+  /// A row (kind 0), column (kind 1) or box (kind 2) as a cell mask.
+  BitArray getBC(int kind, int bc_ind) {
     var bc = BitArray(this.ne4);
-    if(r == 0) {
+    if(kind == 0) {
       bc.setBits(this.iterateRow(bc_ind));
-    } else if(r == 1) {
+    } else if(kind == 1) {
       bc.setBits(this.iterateCol(bc_ind));
-    } else if(r == 2) {
+    } else if(kind == 2) {
       bc.setBits(this.iterateBox(bc_ind));
     }
     return bc;
   }
 
-  BitArray getUnsolvedRandomBC() {
-    var rng = new Random();
-    var bc = null;
-    do {
-      bc = this.getRandomBC(rng);
-    } while(!this.checkIsComplete()
-        && bc.asIntIterable()
-             .every((ind) => (this[ind] != 0)));
-    return bc;
+  BitArray getRandomBC(dynamic rng) {
+    return this.getBC(rng.nextInt(3), rng.nextInt(this.ne2));
+  }
+
+  /// A random row, column or box holding at least [minEmpty] empty cells,
+  /// or null when the puzzle has no such group.
+  ///
+  /// Every candidate is enumerated instead of being rejection-sampled, so
+  /// this always terminates - a completed (or nearly completed) puzzle
+  /// returns null rather than spinning on a draw that can never succeed.
+  BitArray? getRandomBCWithEmptyCells({int minEmpty = 1, Random? rng}) {
+    final r = rng ?? Random();
+    // One guarded read of the whole grid: the per-cell operator takes the
+    // buffer mutex, and this scans every cell of every row, column and box.
+    final buffer = this.buf.getBuffer();
+    final candidates = <BitArray>[];
+    for(int kind = 0; kind < 3; ++kind) {
+      for(int bc_ind = 0; bc_ind < this.ne2; ++bc_ind) {
+        final bc = this.getBC(kind, bc_ind);
+        final empty = bc.asIntIterable().where((ind) => buffer[ind] == 0).length;
+        if(empty >= minEmpty) {
+          candidates.add(bc);
+        }
+      }
+    }
+    if(candidates.isEmpty) {
+      return null;
+    }
+    return candidates[r.nextInt(candidates.length)];
   }
 
   void _setupSudoku(AssetBundle a, Function() callback_f, {double? generatedDifficulty}) async {

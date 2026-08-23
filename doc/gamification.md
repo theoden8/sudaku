@@ -54,7 +54,9 @@ The Achievements tab tracks your progress across various milestones.
 | Quick Learner | Complete the constraint tutorial |
 | Constraint Master | Use all 3 constraint types in one puzzle |
 
-Note: Once the tutorial is completed, the tutorial offer dialog will no longer appear.
+Note: Once the tutorial is completed, the automatic tutorial offer dialog will no
+longer appear. The "Tutorial" entry in the Sudoku screen's toolbar menu still
+re-opens it on demand, so the lesson is never lost.
 
 #### Completion Achievements
 | Achievement | Description |

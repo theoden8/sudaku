@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bit_array/bit_array.dart';
 
+import 'package:sudaku/Sudoku.dart';
 import 'package:sudaku/TrophyRoom.dart';
 import 'package:sudaku/TutorialHelpPages.dart';
 
@@ -297,6 +298,73 @@ void main() {
         AchievementType.tutorialComplete
       );
       expect(shouldShowDialog2, isFalse);
+    });
+  });
+
+  group('Tutorial Cell Group Selection', () {
+    // A solved 4x4 grid; individual cells are cleared per test.
+    const solved4x4 = <int>[
+      1, 2, 3, 4,
+      3, 4, 1, 2,
+      2, 1, 4, 3,
+      4, 3, 2, 1,
+    ];
+
+    Sudoku makeSudoku(List<int> puzzle) => Sudoku.demo(2, puzzle, () {});
+
+    test('always picks a group with two or more empty cells when one exists', () {
+      // Row 0 keeps two empty cells; every other empty cell sits alone in its
+      // row, column and box, so a naive "any group with an empty cell" pick
+      // lands on an unusable single-cell group most of the time.
+      final puzzle = List<int>.from(solved4x4)
+        ..[0] = 0
+        ..[1] = 0;
+      final sd = makeSudoku(puzzle);
+
+      for (int i = 0; i < 100; ++i) {
+        final bc = sd.getRandomBCWithEmptyCells(minEmpty: 2);
+        expect(bc, isNotNull);
+        final empty = bc!.asIntIterable().where((ind) => sd[ind] == 0).length;
+        expect(empty, greaterThanOrEqualTo(2),
+            reason: 'the tutorial needs two cells to build an AllDiff over');
+      }
+    });
+
+    test('returns null when no group has two empty cells', () {
+      final puzzle = List<int>.from(solved4x4)..[0] = 0;
+      final sd = makeSudoku(puzzle);
+
+      expect(sd.getRandomBCWithEmptyCells(minEmpty: 2), isNull);
+      expect(sd.getRandomBCWithEmptyCells(minEmpty: 1), isNotNull);
+    });
+
+    test('returns null on a completed puzzle instead of spinning', () {
+      final sd = makeSudoku(List<int>.from(solved4x4));
+
+      expect(sd.getRandomBCWithEmptyCells(minEmpty: 1), isNull);
+      expect(sd.getRandomBCWithEmptyCells(minEmpty: 2), isNull);
+    });
+
+    test('reaches rows, columns and boxes', () {
+      final puzzle = List<int>.filled(16, 0);
+      final sd = makeSudoku(puzzle);
+
+      final shapes = <String>{};
+      for (int i = 0; i < 200; ++i) {
+        final bc = sd.getRandomBCWithEmptyCells(minEmpty: 2)!;
+        final cells = bc.asIntIterable().toList();
+        expect(cells.length, equals(4));
+        final rows = cells.map((ind) => ind ~/ 4).toSet();
+        final cols = cells.map((ind) => ind % 4).toSet();
+        if (rows.length == 1) {
+          shapes.add('row');
+        } else if (cols.length == 1) {
+          shapes.add('col');
+        } else {
+          shapes.add('box');
+        }
+      }
+      expect(shapes, containsAll(<String>['row', 'col', 'box']));
     });
   });
 

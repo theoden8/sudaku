@@ -246,6 +246,49 @@ void main() {
   });
 
   group('TutorialHelpContent Full Reference Tests', () {
+    // A 360dp-wide phone is the most common Android form factor, and 320dp
+    // covers the small ones; the Skip/Back/Next row used to run off the edge
+    // there, clipping the button that advances the lesson.
+    for (final width in <double>[320, 360]) {
+      testWidgets('navigation row fits a ${width.toInt()}dp wide screen',
+          (WidgetTester tester) async {
+        tester.view.physicalSize = Size(width * 3, 640 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.reset);
+
+        for (final pages in <List<TutorialHelpPage>>[
+          TutorialHelpContent.stage0_conceptIntro,
+          TutorialHelpContent.stage2_allDiff,
+          TutorialHelpContent.stage5_otherConstraints,
+          TutorialHelpContent.fullReference,
+        ]) {
+          await tester.pumpWidget(createTestApp(
+            child: Scaffold(
+              body: TutorialHelpDialog(
+                // A fresh key per set: without it the dialog state (and its
+                // current page) carries over from the previous pump.
+                key: UniqueKey(),
+                pages: pages,
+                onDismiss: () {},
+                onSkip: () {},
+              ),
+            ),
+          ));
+          await tester.pump(const Duration(milliseconds: 100));
+
+          // Walk every page: Back only appears from the second one onwards,
+          // which is the widest the row ever gets.
+          for (int i = 1; i < pages.length; ++i) {
+            await tester.tap(find.text('Next'));
+            await tester.pumpAndSettle();
+          }
+          expect(tester.takeException(), isNull);
+          expect(find.text('Got it'), findsOneWidget);
+          expect(find.text('Skip Tutorial'), findsOneWidget);
+        }
+      });
+    }
+
     testWidgets('fullReference pages render correctly', (WidgetTester tester) async {
       final pages = TutorialHelpContent.fullReference;
       await tester.pumpWidget(createTestApp(
