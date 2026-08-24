@@ -286,6 +286,11 @@ jobs:
 
       - name: Boot iOS Simulator
         run: |
+          # Leave exactly one simulator booted: `flutter drive` is given a
+          # device id, but a second booted device makes device resolution and
+          # the VM-service handshake flaky.
+          xcrun simctl shutdown all || true
+
           # Find and boot an iPhone 15 Pro simulator
           DEVICE_ID=$(xcrun simctl list devices available | grep "iPhone 15 Pro" | grep -v "Max" | head -1 | grep -oE '\([A-F0-9-]+\)' | tr -d '()')
           if [ -z "$DEVICE_ID" ]; then
@@ -313,14 +318,40 @@ jobs:
         run: mkdir -p screenshots/ios
 
       - name: Generate iOS screenshots
-        # `flutter drive` on the iOS simulator intermittently hangs after the
-        # Xcode build with no further output, which otherwise burns the whole
-        # job timeout. Bound each attempt with a watchdog and retry once with a
-        # freshly rebooted simulator.
+        # `flutter drive` on the iOS simulator hangs after the Xcode build with
+        # no further output, which otherwise burns the whole job timeout. Bound
+        # each attempt with a watchdog and retry once with a freshly rebooted
+        # simulator.
+        #
+        # These are marketing artifacts, not test signal: the same integration
+        # test is gated on the Android emulator, and this job already gates
+        # `flutter test` plus the iOS and macOS release builds. So a hang here
+        # is reported (with diagnostics) but does not fail the build.
+        continue-on-error: true
+        env:
+          FLUTTER_DRIVE_VERBOSE: "1"
         run: |
           set +e
-          PER_ATTEMPT_TIMEOUT=720   # 12 min; a healthy run takes ~3-4 min
+          # Job control, so each attempt runs in its own process group and the
+          # watchdog can kill the whole tree. Killing only the fastlane pid left
+          # `flutter drive` and its dartvm children alive (they showed up as
+          # orphans at job cleanup), still holding the simulator while the next
+          # attempt tried to use it.
+          set -m
+          PER_ATTEMPT_TIMEOUT=480   # 8 min; a healthy run takes ~3-4 min
           MAX_ATTEMPTS=2
+
+          dump_diagnostics() {
+            echo "::group::Diagnostics after failed attempt $1"
+            echo "--- booted simulators ---"
+            xcrun simctl list devices | grep -i booted || echo "(none booted)"
+            echo "--- flutter/dart/Runner processes ---"
+            ps -Ao pid,etime,command | grep -Ei 'flutter|dart|Runner' | grep -v grep
+            echo "--- recent simulator log for the app ---"
+            xcrun simctl spawn "$SIMULATOR_ID" log show --last 5m --style compact \
+              --predicate 'processImagePath CONTAINS "Runner"' 2>/dev/null | tail -80
+            echo "::endgroup::"
+          }
           attempt=1
           while [ "$attempt" -le "$MAX_ATTEMPTS" ]; do
             echo "::group::iOS screenshots attempt $attempt/$MAX_ATTEMPTS"
@@ -329,9 +360,9 @@ jobs:
             (
               sleep "$PER_ATTEMPT_TIMEOUT"
               echo "Per-attempt timeout (${PER_ATTEMPT_TIMEOUT}s) reached; terminating screenshot run"
-              kill -TERM "$fl_pid" 2>/dev/null
+              kill -TERM -"$fl_pid" 2>/dev/null || kill -TERM "$fl_pid" 2>/dev/null
               sleep 10
-              kill -KILL "$fl_pid" 2>/dev/null
+              kill -KILL -"$fl_pid" 2>/dev/null || kill -KILL "$fl_pid" 2>/dev/null
             ) &
             wd_pid=$!
             wait "$fl_pid"
@@ -344,7 +375,11 @@ jobs:
               exit 0
             fi
             echo "Attempt $attempt failed/timed out (exit $status)."
+            dump_diagnostics "$attempt"
             if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              echo "Reaping any surviving driver processes before retry..."
+              pkill -f flutter_tools 2>/dev/null
+              pkill -x dartvm 2>/dev/null
               echo "Rebooting simulator $SIMULATOR_ID before retry..."
               xcrun simctl shutdown "$SIMULATOR_ID" 2>/dev/null || true
               sleep 5
@@ -363,6 +398,8 @@ jobs:
           key: frameit-${{ runner.os }}
 
       - name: Add device frames to iOS screenshots
+        # Nothing to frame when screenshot generation above bailed out.
+        continue-on-error: true
         run: fastlane ios add_device_frames
 
       - name: Upload iOS screenshots

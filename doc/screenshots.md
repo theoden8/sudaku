@@ -159,3 +159,23 @@ For the Trophy Room screenshot, demo gamification data is seeded to showcase ach
 - Constraints are added without calling `apply()` to prevent the solver from satisfying them before screenshots
 - A 2-second delay after tapping ensures tap indicators disappear before capture
 - The tutorial dialog is automatically dismissed if it appears
+
+### CI Behaviour
+
+Both platforms generate screenshots in the `Build` workflow, but they gate
+differently:
+
+- **Android** — blocking. This is where the screenshot integration test earns
+  its keep as a test: a failure fails the job.
+- **iOS** — advisory (`continue-on-error`). `flutter drive` on the iOS
+  simulator can stall after "Xcode build done" with no further output, so each
+  attempt is bounded by a watchdog and retried once against a rebooted
+  simulator. A failed step is still reported and annotated, but it does not
+  fail the build: the same integration test already gates on Android, and the
+  job's blocking steps are `flutter test` plus the iOS and macOS release
+  builds.
+
+When the iOS step does stall, the run logs `flutter drive --verbose` output
+(via `FLUTTER_DRIVE_VERBOSE`), the booted simulator list, surviving driver
+processes, and the tail of the simulator log for the app — enough to see how
+far the install/launch/VM-service handshake got.
