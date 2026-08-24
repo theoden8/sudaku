@@ -161,61 +161,77 @@ class _TutorialHelpDialogState extends State<TutorialHelpDialog> {
                     }),
                   ),
                 const SizedBox(height: 16),
-                // Navigation buttons
+                // Navigation buttons. Skip is flexible and the Back/Next pair
+                // keeps its natural size, so on a narrow phone the Skip label
+                // shortens instead of pushing Next off the dialog.
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     // Skip Tutorial (if callback provided)
                     if (widget.onSkip != null)
-                      TextButton(
-                        onPressed: widget.onSkip,
-                        style: TextButton.styleFrom(
-                          foregroundColor: bodyColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      Flexible(
+                        child: TextButton(
+                          onPressed: widget.onSkip,
+                          style: TextButton.styleFrom(
+                            foregroundColor: bodyColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        ),
-                        child: const Text('Skip Tutorial'),
-                      ),
-                    const Spacer(),
-                    // Back button
-                    if (_currentPage > 0)
-                      TextButton(
-                        onPressed: () {
-                          _pageController.previousPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: bodyColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                          child: const Text(
+                            'Skip Tutorial',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         ),
-                        child: const Text('Back'),
-                      ),
-                    const SizedBox(width: 8),
-                    // Next / Dismiss button
-                    TextButton(
-                      onPressed: isLastPage
-                          ? widget.onDismiss
-                          : () {
-                              _pageController.nextPage(
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Back button
+                        if (_currentPage > 0)
+                          TextButton(
+                            onPressed: () {
+                              _pageController.previousPage(
                                 duration: const Duration(milliseconds: 300),
                                 curve: Curves.easeInOut,
                               );
                             },
-                      style: TextButton.styleFrom(
-                        backgroundColor: AppColors.primaryPurple,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                            style: TextButton.styleFrom(
+                              foregroundColor: bodyColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            ),
+                            child: const Text('Back'),
+                          ),
+                        const SizedBox(width: 8),
+                        // Next / Dismiss button
+                        TextButton(
+                          onPressed: isLastPage
+                              ? widget.onDismiss
+                              : () {
+                                  _pageController.nextPage(
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeInOut,
+                                  );
+                                },
+                          style: TextButton.styleFrom(
+                            backgroundColor: AppColors.primaryPurple,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          ),
+                          child: Text(isLastPage ? widget.dismissLabel : 'Next'),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      ),
-                      child: Text(isLastPage ? widget.dismissLabel : 'Next'),
+                      ],
                     ),
                   ],
                 ),

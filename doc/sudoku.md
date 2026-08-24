@@ -26,6 +26,21 @@ The fundamental rule of Sudoku is simple:
 - **Filled**: Cells where the user has entered a value
 - **Empty**: Cells that still need to be solved
 
+### Cell Groups
+
+A *group* is one row, one column or one box - the three shapes an
+`AllDiff` applies to. `Sudoku` exposes them as cell masks:
+
+- `getBC(kind, index)` - group `index` of kind 0 (row), 1 (column) or 2 (box)
+- `getRandomBC(rng)` - a uniformly random group
+- `getRandomBCWithEmptyCells({minEmpty, rng})` - a random group holding at
+  least `minEmpty` empty cells, or `null` when the puzzle has none
+
+The last one enumerates the candidate groups rather than re-drawing until a
+draw happens to qualify, so it always terminates: a completed puzzle returns
+`null` instead of spinning on a condition that can never be met. The tutorial
+uses it with `minEmpty: 2` to find the cells its lesson is built on.
+
 ## Puzzle Database
 
 Sudaku includes curated datasets of challenging puzzles:
@@ -76,6 +91,12 @@ The Sudoku layer is tested in `test/sudoku_test.dart` with the following scenari
 - Box 4: [30, 31, 32, 39, 40, 41, 48, 49, 50]
 - Box 8: [60, 61, 62, 69, 70, 71, 78, 79, 80]
 - All boxes together cover all 81 cells exactly once
+
+### Cell Group Selection
+- Group selection with a minimum empty-cell count only returns qualifying groups
+- Returns null (rather than looping) when no group has enough empty cells
+- Returns null on a completed puzzle
+- Rows, columns and boxes are all reachable
 
 ### Domain Operations (BitArray)
 - Empty domain has no bits set

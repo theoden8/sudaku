@@ -308,6 +308,7 @@ The interface layer has widget tests in `test/widget/tutorial_test.dart` and int
 The tutorial is a multi-stage guided workflow with paginated help page dialogs at contextual moments. Each help page includes an icon, title, body text, and navigation (Back/Next/Dismiss buttons, dot indicators, and optional "Skip Tutorial" to bail out early).
 
 - **Initial Dialog**: When the Sudoku screen opens, a dialog offers to start the tutorial (once per session, skipped if tutorial achievement already unlocked)
+- **Lesson Cells**: Before offering, the screen picks a row, column or box holding at least **two** empty cells (`Sudoku.getRandomBCWithEmptyCells`). Those cells are highlighted in orange and are what the user is asked to select. Two is the minimum because the lesson ends with an "All different" constraint, and that option stays disabled below two selected cells.
 - **Stage 0**: Concept Introduction (3 help pages)
   - "What is a Constraint?" — explains constraints as rules about cell groups
   - "Why Constraints Matter" — the assistant eliminates impossible values automatically
@@ -337,6 +338,7 @@ The tutorial is a multi-stage guided workflow with paginated help page dialogs a
 - Back/Next navigation buttons
 - "Skip Tutorial" option on every page (during tutorial flow)
 - Matches existing dialog styling (rounded corners, theme colors)
+- Navigation row is laid out as "Skip Tutorial" (flexible, ellipsised) against a fixed-width Back/Next pair, so it fits narrow phones (320dp) without clipping the button that advances the lesson
 
 **Standalone Help Access**:
 - "Constraint Help" item in the toolbar popup menu (always visible, not just during tutorial)
@@ -348,4 +350,12 @@ The tutorial is a multi-stage guided workflow with paginated help page dialogs a
 - Landscape: Constraint list on top, tutorial button at bottom (Column)
 - Both wrapped in scrollable container for overflow safety
 
-The tutorial can be restarted from a fresh puzzle via the "Tutorial" option in the toolbar menu.
+**Restarting the Tutorial**:
+The "Tutorial" option in the toolbar menu re-opens the offer dialog at any
+time, including after the tutorial achievement has been unlocked — the
+achievement only suppresses the automatic offer, never the menu entry.
+
+If the current puzzle has no row, column or box left with two empty cells
+(a solved or nearly solved grid), the tutorial cannot run on it. The menu
+entry then explains that in a SnackBar instead of starting a lesson that
+could never be finished, and the automatic offer is silently skipped.
