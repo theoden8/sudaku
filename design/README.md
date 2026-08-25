@@ -17,6 +17,11 @@ That builds the workspace, opens the mailbox, and keeps both in sync: any
 message an agent drops into `design/mailbox/inbox/` is applied and the open tab
 updates itself.
 
+Need to hand it to someone who will not run Python at all?
+`python3 design/tools/build.py --standalone` writes
+`design/web/data/workspace-standalone.html`: the entire workspace inlined into
+one file, browsable anywhere. Sending messages needs the real thing.
+
 A link carries its state: `…/index.html?theme=dark-paper&view=components` opens
 the workspace where you want someone else to look.
 
@@ -102,6 +107,6 @@ python3 design/tools/build.py --check            # every token reference resolve
 python3 design/tools/selftest.py                 # the loop, end to end
 ```
 
-CI runs all three (`design-workspace` job in `.github/workflows/build.yml`), so
+CI runs all three (`build-web` job in `.github/workflows/build.yml`), so
 a theme colour that moves in Dart without the workspace being re-extracted
 fails the build.

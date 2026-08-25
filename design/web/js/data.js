@@ -10,10 +10,20 @@
 
   const listeners = new Set();
 
+  // Storage can be missing or throw outright (private windows, some file://
+  // and sandboxed contexts), so every read and write is guarded.
+  function readSetting(key, fallback) {
+    try { return localStorage.getItem(key) || fallback; } catch (error) { return fallback; }
+  }
+  function writeSetting(key, value) {
+    try { localStorage.setItem(key, value); } catch (error) { /* not persisted */ }
+  }
+
   const Store = {
     bundle: null,
-    theme: localStorage.getItem('sudaku.theme') || 'light-modern',
+    theme: readSetting('sudaku.theme', 'light-modern'),
     view: location.hash.replace('#', '') || 'tokens',
+    snapshot: Boolean(global.__SUDAKU_SNAPSHOT__),  // one-file export, no server
     online: false,      // the local server answered
     live: false,        // the event stream is connected
     edits: {},          // themeId -> { role: '#RRGGBB' } - preview only, unsent
@@ -38,6 +48,7 @@
 
   async function load() {
     try {
+      if (Store.snapshot) throw new Error('snapshot');
       Store.bundle = await api('/api/workspace');
       Store.online = true;
     } catch (err) {
@@ -175,6 +186,7 @@
   global.Store = Store;
   global.Data = {
     subscribe, emit, load, connect, refreshMailbox, theme, tokenEntry, tokenValue,
+    readSetting, writeSetting,
     isThemeRole, setEdit, editValue, clearEdits, editCount, editsAsPayload,
     send, rebuild, applyInbox,
   };

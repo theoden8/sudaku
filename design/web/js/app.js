@@ -14,7 +14,7 @@
         'aria-pressed': String(theme.id === Store.theme),
         onclick: () => {
           Store.theme = theme.id;
-          localStorage.setItem('sudaku.theme', theme.id);
+          Data.writeSetting('sudaku.theme', theme.id);
           if (Store.selection) Store.selection.themeId = theme.id;
           render();
         },
@@ -31,8 +31,12 @@
     const status = qs('#status');
     status.className = `status ${Store.online ? (Store.live ? 'live' : 'busy') : ''}`;
     qs('#status-text').textContent = Store.online
-      ? (Store.live ? 'live' : 'connected') : 'static build';
-    status.title = Store.online
+      ? (Store.live ? 'live' : 'connected')
+      : (Store.snapshot ? 'snapshot' : 'static build');
+    if (Store.snapshot) {
+      status.title = 'A one-file export of the workspace. Everything is browsable; '
+        + 'applying and sending messages needs design/tools/serve.py.';
+    } else status.title = Store.online
       ? 'Connected to design/tools/serve.py: mailbox messages apply themselves and this page follows along.'
       : 'Opened without the local server. Run python3 design/tools/serve.py for live updates and message sending.';
 
@@ -48,6 +52,9 @@
     pill.textContent = inbox ? `${inbox} message${inbox === 1 ? '' : 's'} waiting` : '';
     qs('#rail-mail-count').textContent = outbox || inbox
       ? `${inbox} in · ${outbox} out` : 'agent channel';
+
+    // Rebuilding is a server action; a snapshot has nothing to rebuild.
+    qs('#btn-rebuild').hidden = Store.snapshot;
 
     const edits = Data.editCount();
     const summary = qs('#edit-summary');

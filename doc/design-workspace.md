@@ -49,7 +49,11 @@ current token values — including values the designer is only trying out.
 
 `design/web/data/` (gitignored) holds the built bundle in two forms:
 `workspace.json` for the server and `workspace.js` for `file://`, where a
-browser will not `fetch()` a local JSON file.
+browser will not `fetch()` a local JSON file. `build.py --standalone` adds a
+third: `workspace-standalone.html`, the whole workspace — styles, scripts and
+bundle — inlined into one shareable file. It sets `window.__SUDAKU_SNAPSHOT__`,
+which puts the frontend in read-only mode: no polling, no live reload, and the
+compose form is replaced by the commands that do the sending.
 
 ### `design/tools/`
 
@@ -148,7 +152,7 @@ invalid-message handling, the designer round-trip, and the `file://` bundle —
 against a temporary copy of the workspace, so it never touches real state.
 
 CI runs it alongside `extract_tokens.py --check` and `build.py --check` in the
-`design-workspace` job of `.github/workflows/build.yml`.
+`build-web` job of `.github/workflows/build.yml`.
 
 ## Security note
 

@@ -16,8 +16,8 @@ jobs:
       - name: Validate metadata
         run: ./scripts/validate_fastlane_metadata.sh
 
-  design-workspace:
-    name: Design Workspace
+  build-web:
+    name: Build Web
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

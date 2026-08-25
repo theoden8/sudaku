@@ -377,6 +377,22 @@
     const slot = qs('#compose-slot');
     if (!slot) return;
     clear(slot);
+
+    if (Store.snapshot) {
+      // A one-file export has no mailbox behind it; say what to run instead.
+      slot.appendChild(el('div', { class: 'card' },
+        el('h3', {}, 'Sending needs the workspace itself'),
+        el('p', { class: 'muted' },
+          'This is a snapshot, so there is no mailbox behind it. Run the workspace '
+          + 'from the repository to send requests and proposals:'),
+        el('pre', { class: 'mono' }, 'python3 design/tools/serve.py'),
+        el('p', { class: 'muted' }, 'Or write a message straight from a terminal:'),
+        el('pre', { class: 'mono' },
+          'python3 design/tools/mailbox.py send --kind design.request \\\n'
+          + '    --subject "Softer selection tint on paper" \\\n'
+          + '    --body "Selected cells swallow the digit at small sizes."')));
+      return;
+    }
     const form = document.importNode(qs('#tpl-compose').content, true);
     slot.appendChild(form);
 

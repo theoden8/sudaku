@@ -318,6 +318,37 @@ def write_bundle(bundle: dict) -> None:
     w.write_text(w.BUNDLE_JS, f'window.__SUDAKU_WORKSPACE__ = {payload};\n')
 
 
+def write_standalone(bundle: dict, path: str) -> None:
+    """Inline the whole workspace into one HTML file.
+
+    Useful for handing the workspace to someone who cannot run the server:
+    one file, no assets, no network. Sending mailbox messages needs the
+    server, so the snapshot says so instead of offering a dead form.
+    """
+    html = w.read_text(os.path.join(w.WEB_DIR, 'index.html'))
+
+    def guard(text: str) -> str:
+        # A literal </script> inside inlined content would end the block early.
+        return text.replace('</script', r'<\/script')
+
+    css = w.read_text(os.path.join(w.WEB_DIR, 'css', 'app.css'))
+    html = html.replace('<link rel="stylesheet" href="css/app.css">',
+                        f'<style>\n{css}\n</style>')
+
+    payload = json.dumps(bundle, ensure_ascii=False).replace('</', r'<\/')
+    html = html.replace(
+        '<script src="data/workspace.js" onerror="window.__BUNDLE_SCRIPT_MISSING__=true"></script>',
+        f'<script>window.__SUDAKU_WORKSPACE__ = {payload};\n'
+        'window.__SUDAKU_SNAPSHOT__ = true;</script>')
+
+    for name in ('ui', 'data', 'previews', 'views', 'app'):
+        source = w.read_text(os.path.join(w.WEB_DIR, 'js', f'{name}.js'))
+        html = html.replace(f'<script src="js/{name}.js"></script>',
+                            f'<script>\n{guard(source)}\n</script>')
+
+    w.write_text(path, html)
+
+
 def report(issues: list) -> None:
     for issue in issues:
         stream = sys.stderr if issue['severity'] == 'error' else sys.stdout
@@ -329,6 +360,9 @@ def main() -> int:
     parser.add_argument('--check', action='store_true',
                         help='validate without writing; non-zero exit on errors')
     parser.add_argument('--quiet', action='store_true')
+    parser.add_argument('--standalone', nargs='?', const=os.path.join(
+        w.DATA_DIR, 'workspace-standalone.html'), metavar='PATH',
+        help='also write the whole workspace as one self-contained HTML file')
     args = parser.parse_args()
 
     elapsed = w.stopwatch()
@@ -345,6 +379,10 @@ def main() -> int:
         return 0
 
     write_bundle(bundle)
+    if args.standalone:
+        write_standalone(bundle, args.standalone)
+        if not args.quiet:
+            print(f'build: {w.rel(args.standalone)} (self-contained snapshot)')
     if not args.quiet:
         print(f'build: {w.rel(w.BUNDLE_JSON)} '
               f'({len(bundle["themes"])} themes, {len(bundle["components"])} components, '
