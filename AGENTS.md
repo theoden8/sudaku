@@ -18,6 +18,7 @@ Sudaku is a constraint-based Sudoku **assistant** (not solver). Users control so
 | Auto-save, SharedPreferences | `doc/persistence.md` |
 | UI screens, themes, responsive layout | `doc/interface.md` |
 | Trophy room, achievements | `doc/gamification.md` |
+| Design workspace, agent mailbox | `doc/design-workspace.md` |
 
 Each doc file contains architecture details, implementation notes, and test coverage expectations.
 
@@ -56,6 +57,25 @@ fvm flutter build ios --release --no-codesign      # iOS
 xvfb-run fvm flutter test integration_test/ffi_test.dart -d linux
 ```
 
+## Design Workspace
+
+`design/` holds a local design workspace (Python 3 stdlib only) and a
+gitignored mailbox for exchanging work with a designer. Full protocol in
+`doc/design-workspace.md`.
+
+```bash
+python3 design/tools/mailbox.py read --claim        # what the designer asked for
+python3 design/tools/mailbox.py send --kind resync \
+    --subject "What changed" --body "Why"           # after editing Dart colours
+python3 design/tools/mailbox.py apply               # apply + rebuild the workspace
+python3 design/tools/mailbox.py ack <message-id>    # close a designer request
+```
+
+**When you change a theme colour in `lib/main.dart`**, re-extract the design
+tokens with `python3 design/tools/extract_tokens.py` (or send a `resync`
+message, which does it for you). `design/source/tokens.json` is generated from
+the Dart source and CI fails when it is stale.
+
 ## Project Structure
 
 ```
@@ -69,6 +89,12 @@ lib/                    # Main source files
 test/                   # Unit tests (sudoku_test.dart, sudoku_assist_test.dart, etc.)
 integration_test/       # FFI/native code tests
 native/                 # C implementation of Algorithm X (difficulty calc only)
+
+design/                 # Design workspace (see doc/design-workspace.md)
+  source/               # Committed design source; tokens.json generated from lib/main.dart
+  web/                  # Designer frontend (plain HTML/CSS/JS, no build step)
+  tools/                # extract_tokens.py, build.py, mailbox.py, serve.py, selftest.py
+  mailbox/              # Gitignored agent <-> designer message channel
 ```
 
 ## Code Style Guidelines
@@ -161,4 +187,6 @@ Uses `package:flutter_lints/flutter.yaml`. Run `fvm flutter analyze` before comm
 
 ## CI/CD
 
-GitHub Actions on push/PR to master: validates metadata, runs tests, builds for Android/Linux/iOS/macOS, runs FFI integration tests.
+GitHub Actions on push/PR to master: validates metadata, checks the design
+workspace (`extract_tokens.py --check`, `build.py --check`, `selftest.py`), runs
+tests, builds for Android/Linux/iOS/macOS, runs FFI integration tests.

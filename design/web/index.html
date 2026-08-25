@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-view="tokens">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudaku design workspace</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23667eea'/><g stroke='white' stroke-width='1'><path d='M5.5 2v12M10.5 2v12M2 5.5h12M2 10.5h12'/></g></svg>">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <filter id="wobble">
+    <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>
+      <strong>Sudaku design workspace</strong>
+      <small id="built-at">loading…</small>
+    </span>
+  </div>
+
+  <div class="theme-picker" id="theme-picker" role="group" aria-label="App theme"></div>
+
+  <div class="topbar-actions">
+    <span class="pill" id="pending-pill" hidden></span>
+    <button class="btn ghost" id="btn-rebuild" title="Rebuild the bundle from design/source">Rebuild</button>
+    <span class="status" id="status"><span class="dot"></span><span id="status-text">offline</span></span>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="rail" id="rail">
+    <button data-view="tokens" class="active">Tokens<small>colour system</small></button>
+    <button data-view="components">Components<small>live previews</small></button>
+    <button data-view="screens">Screens<small>layouts &amp; states</small></button>
+    <button data-view="mailbox">Mailbox<small id="rail-mail-count"></small></button>
+    <button data-view="handbook">Handbook<small>how this works</small></button>
+    <div class="rail-foot">
+      <span id="edit-summary" class="edits" hidden></span>
+      <button class="btn ghost small" id="btn-reset-edits" hidden>Discard local edits</button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section class="view" data-view="tokens"></section>
+    <section class="view" data-view="components" hidden></section>
+    <section class="view" data-view="screens" hidden></section>
+    <section class="view" data-view="mailbox" hidden></section>
+    <section class="view" data-view="handbook" hidden></section>
+  </main>
+
+  <aside class="inspector" id="inspector" hidden aria-label="Token inspector"></aside>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<template id="tpl-compose">
+  <form class="compose card" id="compose-form">
+    <h3>Send a message to the coding agent</h3>
+    <p class="muted">It lands in <code>design/mailbox/outbox/</code>. The agent reads it with
+      <code>python3 design/tools/mailbox.py read --claim</code>.</p>
+    <label>Kind
+      <select name="kind" id="compose-kind"></select>
+    </label>
+    <label>Subject
+      <input name="subject" id="compose-subject" placeholder="One line: what should change" required>
+    </label>
+    <label>Details
+      <textarea name="body" id="compose-body" rows="5" placeholder="Why, where you saw it, and what &quot;done&quot; looks like."></textarea>
+    </label>
+    <div class="payload-slot" id="compose-payload"></div>
+    <div class="compose-actions">
+      <button type="submit" class="btn primary">Send</button>
+      <button type="button" class="btn ghost" id="compose-download">Download JSON</button>
+      <span class="muted" id="compose-note"></span>
+    </div>
+  </form>
+</template>
+
+<script src="data/workspace.js" onerror="window.__BUNDLE_SCRIPT_MISSING__=true"></script>
+<script src="js/ui.js"></script>
+<script src="js/data.js"></script>
+<script src="js/previews.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

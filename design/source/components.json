@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "note": "Component library for the Sudaku design workspace. Hand-authored, and patched by coding agents through mailbox messages of kind 'components.upsert'. Every entry names the Dart file it describes and the theme tokens it consumes, so a token change can be traced to the surfaces it moves.",
+  "contrastPairs": [
+    {
+      "id": "cell-value",
+      "label": "Cell value on cell background",
+      "fg": "cellForeground",
+      "bg": "cellBackground",
+      "largeText": true,
+      "why": "The digit a solver reads most often. Large text, so 3:1 is the floor."
+    },
+    {
+      "id": "cell-inferred",
+      "label": "Assistant-inferred value on cell background",
+      "fg": "cellInferColor",
+      "bg": "cellBackground",
+      "largeText": true,
+      "why": "Must read as clearly secondary to a manual entry, but still legible."
+    },
+    {
+      "id": "given-cell",
+      "label": "Given value on hint-cell background",
+      "fg": "cellForeground",
+      "bg": "cellHintColor",
+      "largeText": true,
+      "why": "Immutable puzzle givens sit on their own tinted background."
+    },
+    {
+      "id": "selected-cell",
+      "label": "Cell value on selection background",
+      "fg": "cellForeground",
+      "bg": "cellSelectionColor",
+      "largeText": true,
+      "why": "Selection must not swallow the digit underneath it."
+    },
+    {
+      "id": "numpad-available",
+      "label": "Numpad label on an available key",
+      "fg": "numpadTextOnColored",
+      "bg": "numpadAvailable",
+      "largeText": true,
+      "why": "The main numpad affordance."
+    },
+    {
+      "id": "numpad-forbidden",
+      "label": "Numpad label on a forbidden key",
+      "fg": "numpadTextOnColored",
+      "bg": "numpadForbidden",
+      "largeText": true,
+      "why": "Eliminated values still have to be readable, not just red."
+    },
+    {
+      "id": "numpad-disabled",
+      "label": "Numpad label on a disabled key",
+      "fg": "numpadDisabledFg",
+      "bg": "numpadDisabledBg",
+      "largeText": true,
+      "why": "Disabled keys should read as unavailable without disappearing."
+    },
+    {
+      "id": "dialog-body",
+      "label": "Dialog body text on surface",
+      "fg": "dialogTextColor",
+      "bg": "surface",
+      "largeText": false,
+      "why": "Body copy in every dialog: tutorial pages, theme picker, confirmations."
+    },
+    {
+      "id": "dialog-title",
+      "label": "Dialog title on surface",
+      "fg": "dialogTitleColor",
+      "bg": "surface",
+      "largeText": true,
+      "why": "Dialog headings."
+    },
+    {
+      "id": "subtitle",
+      "label": "Subtitle on app background",
+      "fg": "subtitleColor",
+      "bg": "background",
+      "largeText": false,
+      "why": "'Tap to begin' and other quiet hints; the most likely contrast failure."
+    },
+    {
+      "id": "icon",
+      "label": "App-bar icon on app background",
+      "fg": "iconColor",
+      "bg": "background",
+      "largeText": true,
+      "why": "Icon buttons are treated as large text for WCAG purposes."
+    },
+    {
+      "id": "button-label",
+      "label": "Button label on button background",
+      "fg": "buttonForeground",
+      "bg": "buttonBackground",
+      "largeText": false,
+      "why": "Constraint panel and toolbar buttons."
+    }
+  ],
+  "components": [
+    {
+      "id": "grid",
+      "name": "Puzzle grid",
+      "group": "Grid",
+      "preview": "grid",
+      "summary": "The board itself: box borders, cell borders, and every cell state side by side on the demo puzzle.",
+      "source": ["lib/SudokuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["cellBackground", "cellForeground", "cellHintColor", "cellHintBorder", "cellInferColor", "cellSelectionColor", "constraintOneOf", "constraintEqual", "constraintAllDiff", "foreground"],
+      "notes": [
+        "Pen & Paper style draws the lines with SketchedGridPainter and the digits with WobblyText, seeded per cell.",
+        "Grid size is min(width, height * 0.7) in portrait and min(height, width - 200) in landscape."
+      ],
+      "states": []
+    },
+    {
+      "id": "grid-cell",
+      "name": "Grid cell states",
+      "group": "Grid",
+      "preview": "cell-states",
+      "summary": "One cell in each state it can be in. This is the densest carrier of meaning in the app.",
+      "source": ["lib/SudokuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["cellBackground", "cellForeground", "cellHintColor", "cellHintBorder", "cellInferColor", "cellSelectionColor"],
+      "states": [
+        {"id": "empty", "label": "Empty", "note": "No value, no domain shown yet.", "tokens": ["cellBackground"]},
+        {"id": "given", "label": "Given", "note": "Immutable puzzle hint on its own tinted background.", "tokens": ["cellHintColor", "cellHintBorder", "cellForeground"]},
+        {"id": "filled", "label": "User value", "note": "Entered by the solver.", "tokens": ["cellForeground"]},
+        {"id": "inferred", "label": "Assistant value", "note": "Domain collapsed to one value by propagation.", "tokens": ["cellInferColor"]},
+        {"id": "domain", "label": "Domain pips", "note": "Remaining candidates as small numbers.", "tokens": ["cellInferColor"]},
+        {"id": "selected", "label": "Selected", "note": "Tapped cell; multi-select repeats this fill.", "tokens": ["cellSelectionColor"]},
+        {"id": "constrained", "label": "In a constraint", "note": "Tinted by the constraint type it belongs to.", "tokens": ["constraintAllDiff"]},
+        {"id": "lesson", "label": "Tutorial target", "note": "Highlighted in orange while the tutorial asks for it.", "tokens": ["orange"]}
+      ],
+      "notes": []
+    },
+    {
+      "id": "numpad",
+      "name": "Numpad keys",
+      "group": "Input",
+      "preview": "numpad",
+      "summary": "Value entry. Key colour encodes whether a value is still possible for the selected cell.",
+      "source": ["lib/SudokuNumpadScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["numpadAvailable", "numpadAvailableActive", "numpadForbidden", "numpadForbiddenActive", "numpadUnconstrained", "numpadDisabledBg", "numpadDisabledFg", "numpadSelected", "numpadTextOnColored", "numpadTextOnLight"],
+      "states": [
+        {"id": "available", "label": "Available", "note": "Value is in the cell's domain.", "tokens": ["numpadAvailable", "numpadTextOnColored"]},
+        {"id": "availableActive", "label": "Available, pressed", "note": "Touch feedback.", "tokens": ["numpadAvailableActive"]},
+        {"id": "forbidden", "label": "Eliminated", "note": "Value was removed from the domain.", "tokens": ["numpadForbidden"]},
+        {"id": "forbiddenActive", "label": "Eliminated, pressed", "note": "", "tokens": ["numpadForbiddenActive"]},
+        {"id": "unconstrained", "label": "Unconstrained", "note": "No constraint has an opinion yet.", "tokens": ["numpadUnconstrained"]},
+        {"id": "selected", "label": "Selected", "note": "The value currently in the cell.", "tokens": ["numpadSelected", "numpadTextOnLight"]},
+        {"id": "disabled", "label": "Disabled", "note": "Outside the grid's value range.", "tokens": ["numpadDisabledBg", "numpadDisabledFg"]}
+      ],
+      "notes": ["Colours are routed through SudokuTheme rather than hard-coded, so all four themes restyle the pad."]
+    },
+    {
+      "id": "constraint-list",
+      "name": "Constraint list",
+      "group": "Assistant",
+      "preview": "constraint-list",
+      "summary": "Active constraints with type, affected cells, status, enable checkbox and delete.",
+      "source": ["lib/SudokuScreen.dart", "lib/SudokuAssist.dart"],
+      "doc": "doc/sudoku-assist.md",
+      "tokens": ["constraintOneOf", "constraintEqual", "constraintAllDiff", "foreground", "mutedPrimary", "green", "red", "yellow"],
+      "states": [
+        {"id": "active", "label": "Active", "note": "Enabled and propagating.", "tokens": ["green"]},
+        {"id": "selected", "label": "Selected", "note": "Its cells are highlighted on the grid.", "tokens": ["cellSelectionColor"]},
+        {"id": "disabled", "label": "Disabled", "note": "Unchecked; effects rolled back.", "tokens": ["disabledFg"]},
+        {"id": "violated", "label": "Violated", "note": "Current board contradicts the rule.", "tokens": ["red"]}
+      ],
+      "notes": ["Replaced in place by the constraint choice panel while cells are selected."]
+    },
+    {
+      "id": "constraint-panel",
+      "name": "Inline constraint panel",
+      "group": "Assistant",
+      "preview": "constraint-panel",
+      "summary": "Appears in the list's place when cells are selected: One of, Equivalence, All different, Eliminate.",
+      "source": ["lib/SudokuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["buttonBackground", "buttonForeground", "buttonSelectedBackground", "disabledBg", "disabledFg", "green", "purple", "blue", "yellow"],
+      "states": [
+        {"id": "enabled", "label": "Enabled", "note": "", "tokens": ["buttonBackground"]},
+        {"id": "highlighted", "label": "Tutorial highlight", "note": "All different is emphasised during stage 2.", "tokens": ["buttonSelectedBackground"]},
+        {"id": "disabled", "label": "Needs 2+ cells", "note": "Equivalence and All different below two cells.", "tokens": ["disabledBg", "disabledFg"]}
+      ],
+      "notes": ["2x2 grid at >= 280px width, single column below that."]
+    },
+    {
+      "id": "size-cards",
+      "name": "Grid size cards",
+      "group": "Menu",
+      "preview": "size-cards",
+      "summary": "4x4 / 9x9 / 16x16 gradient cards with a mini grid preview and a selected state.",
+      "source": ["lib/MenuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["success", "successLight", "accent", "accentLight", "constraintPurple", "constraintPurpleLight"],
+      "states": [
+        {"id": "idle", "label": "Unselected", "note": "Gradient at 70% opacity, softer shadow.", "tokens": []},
+        {"id": "selected", "label": "Selected", "note": "Full gradient, white 3px border, lifted shadow, check mark.", "tokens": []}
+      ],
+      "notes": ["Card size: max(120, min(availableHeight * 0.7, availableWidth / 3.5)); 200ms easeOutCubic transition."]
+    },
+    {
+      "id": "primary-button",
+      "name": "PLAY / CONTINUE buttons",
+      "group": "Menu",
+      "preview": "primary-button",
+      "summary": "The two pill buttons on the menu: purple PLAY and green CONTINUE, both gradient-filled with a coloured glow.",
+      "source": ["lib/MenuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["primaryPurple", "secondaryPurple", "success", "successLight"],
+      "states": [
+        {"id": "play", "label": "PLAY", "note": "Pulses gently; shrinks to 70% height when a saved puzzle exists.", "tokens": ["primaryPurple", "secondaryPurple"]},
+        {"id": "continue", "label": "CONTINUE", "note": "Only shown when a saved puzzle exists.", "tokens": ["success", "successLight"]},
+        {"id": "muted", "label": "PLAY, secondary", "note": "70% opacity gradient when CONTINUE takes the lead.", "tokens": ["primaryPurple"]}
+      ],
+      "notes": ["Letter-spacing 4, bold, white label; radius = height / 2."]
+    },
+    {
+      "id": "logo",
+      "name": "Grid logo",
+      "group": "Menu",
+      "preview": "logo",
+      "summary": "The animated 3x3 mark on the menu screen, plus the rotated decorative grids behind it.",
+      "source": ["lib/MenuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["logoColorPrimary", "logoColorSecondary", "subtitleColor"],
+      "states": [],
+      "notes": ["Scales with shortestSide and pulses via AnimationController + CurvedAnimation."]
+    },
+    {
+      "id": "dialog",
+      "name": "Dialog shell",
+      "group": "Chrome",
+      "preview": "dialog",
+      "summary": "Rounded dialog used for the theme picker, confirmations and the tutorial offer, with selection chips.",
+      "source": ["lib/main.dart", "lib/MenuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["surface", "dialogTitleColor", "dialogTextColor", "cancelButtonColor", "blue", "veryBlue", "shadowColor"],
+      "states": [
+        {"id": "chipIdle", "label": "Chip, unselected", "note": "", "tokens": ["blue"]},
+        {"id": "chipSelected", "label": "Chip, selected", "note": "Selection indicator on the active brightness/style.", "tokens": ["veryBlue"]}
+      ],
+      "notes": ["Pen & Paper drops elevation entirely and uses a border instead."]
+    },
+    {
+      "id": "tutorial-help",
+      "name": "Tutorial help page",
+      "group": "Tutorial",
+      "preview": "tutorial-help",
+      "summary": "Paginated help dialog: icon, title, body, dot indicators, and the Skip / Back / Next row.",
+      "source": ["lib/TutorialHelpPages.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["surface", "dialogTitleColor", "dialogTextColor", "blue", "orange", "green", "mutedSecondary"],
+      "states": [
+        {"id": "page", "label": "Help page", "note": "", "tokens": []},
+        {"id": "narrow", "label": "320dp width", "note": "Skip label ellipsises so Next never clips.", "tokens": []}
+      ],
+      "notes": ["Navigation row: flexible Skip against a fixed-width Back/Next pair."]
+    },
+    {
+      "id": "achievement-card",
+      "name": "Achievement card",
+      "group": "Trophy room",
+      "preview": "achievement-card",
+      "summary": "Trophy room cards: unlocked, in progress with a bar, and locked.",
+      "source": ["lib/TrophyRoomScreen.dart"],
+      "doc": "doc/gamification.md",
+      "tokens": ["gold", "surface", "foreground", "mutedPrimary", "mutedSecondary", "green", "disabledFg"],
+      "states": [
+        {"id": "unlocked", "label": "Unlocked", "note": "Gold accent.", "tokens": ["gold"]},
+        {"id": "progress", "label": "In progress", "note": "Shows n/m and a progress bar.", "tokens": ["green"]},
+        {"id": "locked", "label": "Locked", "note": "Muted, no accent.", "tokens": ["disabledFg"]}
+      ],
+      "notes": []
+    },
+    {
+      "id": "app-bar",
+      "name": "App bar",
+      "group": "Chrome",
+      "preview": "app-bar",
+      "summary": "Transparent app bar with title, palette button and the overflow menu that holds Theme, Tutorial, Constraint Help and Debug logs.",
+      "source": ["lib/MenuScreen.dart", "lib/SudokuScreen.dart"],
+      "doc": "doc/interface.md",
+      "tokens": ["background", "foreground", "iconColor", "subtitleColor"],
+      "states": [],
+      "notes": ["backgroundColor: transparent, elevation 0 - it always sits on the scaffold colour."]
+    }
+  ]
+}

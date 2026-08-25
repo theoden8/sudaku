@@ -33,6 +33,17 @@ fvm flutter build macos --release                   # macOS
 xvfb-run fvm flutter test integration_test/ffi_test.dart -d linux
 ```
 
+Design workspace (Python 3 only, no Flutter needed):
+
+```bash
+python3 design/tools/serve.py                    # workspace at 127.0.0.1:8765
+python3 design/tools/mailbox.py read --claim     # designer requests
+python3 design/tools/mailbox.py send --kind resync --subject "..."
+python3 design/tools/extract_tokens.py --check   # tokens vs lib/main.dart
+python3 design/tools/build.py --check            # validate design source
+python3 design/tools/selftest.py                 # end-to-end loop test
+```
+
 ## Documentation
 
 **Read `doc/` first** for detailed architecture and feature documentation:
@@ -42,6 +53,7 @@ xvfb-run fvm flutter test integration_test/ffi_test.dart -d linux
 - `persistence.md` - Auto-save and SharedPreferences storage
 - `gamification.md` - Trophy room, achievements, puzzle import
 - `solver.md` - Native FFI library for puzzle generation and difficulty estimation
+- `design-workspace.md` - Designer web workspace and the gitignored agent mailbox
 
 ## Code Structure
 
@@ -54,6 +66,16 @@ Core logic in `lib/`:
 - **DebugLogScreen.dart** - On-device viewer for the log buffer (opened from the ⋮ menu)
 
 Native C code in `native/` - Algorithm X (dancing links) for generation/difficulty.
+
+Design workspace in `design/` - see `doc/design-workspace.md`:
+- **source/** - committed design source (`tokens.json` is generated from `lib/main.dart`)
+- **web/** - the designer-facing frontend (plain HTML/CSS/JS)
+- **tools/** - extraction, build, mailbox and server scripts
+- **mailbox/** - gitignored agent <-> designer channel
+
+**Any change to theme colours in `lib/main.dart` must be followed by**
+`python3 design/tools/extract_tokens.py` (or a `resync` mailbox message) - CI
+fails when `design/source/tokens.json` is stale.
 
 ## Maintaining Documentation
 

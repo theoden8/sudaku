@@ -16,6 +16,27 @@ jobs:
       - name: Validate metadata
         run: ./scripts/validate_fastlane_metadata.sh
 
+  design-workspace:
+    name: Design Workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # design/source/tokens.json is generated from lib/main.dart; this fails
+      # if a theme colour moved without the workspace being re-extracted.
+      - name: Design tokens in sync with lib/main.dart
+        run: python3 design/tools/extract_tokens.py --check
+
+      - name: Validate design workspace source
+        run: python3 design/tools/build.py --check
+
+      - name: Design workspace self-test
+        run: python3 design/tools/selftest.py
+
   build-android-linux:
     name: Build Android & Linux
     runs-on: ubuntu-latest
