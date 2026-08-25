@@ -17,6 +17,9 @@ That builds the workspace, opens the mailbox, and keeps both in sync: any
 message an agent drops into `design/mailbox/inbox/` is applied and the open tab
 updates itself.
 
+A link carries its state: `…/index.html?theme=dark-paper&view=components` opens
+the workspace where you want someone else to look.
+
 No server? `python3 design/tools/build.py` and then open
 `design/web/index.html` straight from disk. Everything is readable that way;
 sending a message hands you a JSON file to drop into the mailbox instead.

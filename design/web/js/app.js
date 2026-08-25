@@ -103,6 +103,14 @@
       if (event.type === 'error') toast(event.message, 'bad');
     });
 
+    // ?theme=dark-paper&view=components makes a workspace link shareable.
+    const params = new URLSearchParams(location.search);
+    const requested = params.get('theme');
+    if (requested && Store.bundle.themes.some((theme) => theme.id === requested)) {
+      Store.theme = requested;
+    }
+    const requestedView = params.get('view');
+    if (requestedView && Views[requestedView]) Store.view = requestedView;
     if (!Views[Store.view]) Store.view = 'tokens';
     render();
   }
