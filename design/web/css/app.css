@@ -27,8 +27,11 @@
   color-scheme: light dark;
 }
 
+/* Dark palette: applied when the OS asks for it (unless the host stamped an
+   explicit light choice), and again for an explicit dark stamp. Only tokens
+   are redefined here - components always read the tokens. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --ws-bg: #0f1115;
     --ws-panel: #171a20;
     --ws-panel-2: #1e222a;
@@ -45,6 +48,23 @@
     --ws-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 10px 30px rgba(0, 0, 0, .35);
   }
 }
+
+:root[data-theme="dark"] {
+    --ws-bg: #0f1115;
+    --ws-panel: #171a20;
+    --ws-panel-2: #1e222a;
+    --ws-ink: #e7eaf0;
+    --ws-ink-soft: #a3abb9;
+    --ws-ink-faint: #767e8c;
+    --ws-line: #272c36;
+    --ws-line-soft: #20242c;
+    --ws-accent: #9a9aff;
+    --ws-accent-soft: #23233a;
+    --ws-ok: #6cd08f;
+    --ws-warn: #e0b458;
+    --ws-bad: #ff8a80;
+    --ws-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 10px 30px rgba(0, 0, 0, .35);
+  }
 
 * { box-sizing: border-box; }
 
