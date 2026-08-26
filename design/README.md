@@ -77,6 +77,17 @@ python3 design/tools/mailbox.py send --kind tokens.patch \
               "reason": "The current cream reads grey next to the ink."}'
 ```
 
+## Sending it to Claude Design
+
+`python3 design/tools/export_cards.py` writes the library out as standalone
+cards (`design/web/data/cards/`): one per component showing all four themes, one
+per theme's semantic roles, the palette, and the cross-theme contrast audit.
+Each card is a self-contained page that runs the workspace's own renderers, so a
+card cannot drift from what the workspace shows. Upload them to a design-system
+project with the DesignSync tool: `list_projects` / `create_project`, then
+`finalize_plan`, `write_files`, `register_assets` (paths and card metadata are
+in the generated `cards.json`).
+
 ## Layout
 
 ```

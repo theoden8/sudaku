@@ -42,6 +42,7 @@ python3 design/tools/mailbox.py send --kind resync --subject "..."
 python3 design/tools/extract_tokens.py --check   # tokens vs lib/main.dart
 python3 design/tools/build.py --check            # validate design source
 python3 design/tools/selftest.py                 # end-to-end loop test
+python3 design/tools/export_cards.py             # cards for a Claude Design project
 ```
 
 ## Documentation

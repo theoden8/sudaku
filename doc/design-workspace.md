@@ -64,6 +64,7 @@ compose form is replaced by the commands that do the sending.
 | `build.py` | Resolves tokens per theme (applying overrides), runs the contrast audit, cross-references token → component/screen usage, validates every reference, writes the bundle. `--check` validates without writing. |
 | `mailbox.py` | The message CLI, and the engine that applies inbox messages to `design/source/`. |
 | `serve.py` | Localhost server: static files from the repo root (so `screenshots/` resolve), a small JSON API, server-sent events for live reload, and a watcher that auto-applies inbox messages. |
+| `export_cards.py` | Exports the library as standalone Claude Design cards: each one inlines the stylesheet, the slice of the bundle it needs and the real renderers, with a first-line `@dsCard` group marker. Writes `cards.json` alongside, carrying the name, group, subtitle and viewport for `register_assets`. |
 | `selftest.py` | Runs the entire loop against a throwaway copy of the workspace. |
 
 ## Message protocol
@@ -130,6 +131,15 @@ the app honest with each other:
 
 A pending override that never lands stays visible, which is the point: it is a
 design decision waiting on code.
+
+## Publishing to a Claude Design project
+
+The workspace is the working surface; a design-system project on claude.ai is
+where the library gets browsed alongside other projects. `export_cards.py`
+bridges the two without a second source of truth - the cards are generated from
+the same bundle and rendered by the same code, so re-running the export after a
+`resync` is all it takes to republish. Nothing in the workspace depends on the
+export; it is a one-way publish.
 
 ## Adding to the workspace
 
