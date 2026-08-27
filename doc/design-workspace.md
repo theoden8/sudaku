@@ -107,11 +107,13 @@ Ids sort chronologically, which is also the order messages are applied in.
 | `screens.upsert` | `{"screens": [...], "remove": [ids], "breakpoints": [...], "sample": {...}}` | Upserts by `id`. |
 | `snapshot` | `{"screens": {screenId: {themeId: "screenshots/…png"}}}` | Attaches screenshot-tour output. Paths must be repo-relative. |
 | `resync` | `{"source": "lib/main.dart"}` | Re-extracts tokens, reports every colour that moved, and clears overrides the code now satisfies. |
+| `app.build` | `{"path": "build/web", "commit": "…", "flutter": "3.38.6"}` | Points the workspace at a Flutter web build. Refuses absolute paths, paths that escape the repo, and directories without an `index.html`. |
 | `note` | — | Appears in the designer's feed; changes nothing. |
 
 ### Kinds addressed to the agent
 
-`design.request`, `token.proposal`, `component.feedback`, `approval`. The
+`design.request`, `token.proposal`, `component.feedback`, `approval`,
+`app.rebuild`. The
 workspace only ever sends these — the browser cannot write to `design/source/`
 except through the one explicit path below.
 
@@ -131,6 +133,29 @@ the app honest with each other:
 
 A pending override that never lands stays visible, which is the point: it is a
 design decision waiting on code.
+
+## The live app
+
+The component previews are HTML approximations - close enough to judge colour
+and hierarchy, but not the app. The app itself reaches the designer as a Flutter
+web build:
+
+1. The agent runs `fvm flutter build web --release --base-href /app/`.
+2. It sends an `app.build` message naming the path (and ideally the commit).
+3. `serve.py` mounts that directory at `/app/`; the workspace header grows an
+   **Open the app** link, and the Handbook says which commit is running.
+4. A designer who wants it refreshed sends `app.rebuild` - the workspace cannot
+   run Flutter itself, so this is a request to the agent like any other.
+
+The pointer lives in the mailbox state, not in `design/source/`: a build is
+local, gitignored output, and `build.py` re-checks on every build whether the
+directory is still there rather than trusting the record.
+
+Web has no `dart:ffi`, so `lib/sudoku_native.dart` is a conditional export -
+the FFI binding where `dart:io` exists, a stub on web (see `doc/solver.md`).
+The stub returns what a failed native call already returned, so the app falls
+back to the bundled puzzle files and reports difficulty as unknown. CI builds
+the web app on every PR, which is what keeps that split honest.
 
 ## Publishing to a Claude Design project
 

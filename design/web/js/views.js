@@ -510,8 +510,31 @@
           ['design/source/screens.json', 'Screen inventory, breakpoints and the demo puzzle.'],
           ['design/web/data/', 'The built bundle this page reads. Gitignored.'],
           ['design/mailbox/', 'The agent channel. Gitignored.'],
+          ['build/web/', 'The Flutter web app, served at /app/ when a build exists. Gitignored.'],
         ].map(([path, what]) => el('tr', {},
           el('td', { class: 'name' }, path), el('td', { class: 'faint' }, what))))))));
+
+    const app = bundle.app || {};
+    container.appendChild(el('section', { class: 'section' },
+      el('h2', {}, 'The live app'),
+      el('div', { class: 'card' },
+        app.present && !Store.snapshot
+          ? el('p', {}, 'A Flutter web build is mounted at ',
+            el('a', { href: '/app/', target: '_blank', rel: 'noopener' }, '/app/'),
+            app.builtAt ? ` — built ${ago(app.builtAt)}` : '',
+            app.commit ? ` from ${app.commit.slice(0, 8)}` : '', '.')
+          : el('p', { class: 'muted' }, Store.snapshot
+            ? 'The live app needs the workspace itself — a snapshot has nothing to serve it. '
+              + 'Run it from the repository:'
+            : 'No web build yet. The previews here approximate the Flutter widgets; '
+              + 'the real app is one build away:'),
+        app.present && !Store.snapshot ? null : el('pre', { class: 'mono' },
+          'fvm flutter build web --release --base-href /app/\n'
+          + 'python3 design/tools/mailbox.py send --kind app.build \\\n'
+          + '    --subject "Rebuilt the web app"'),
+        el('p', { class: 'muted' },
+          'Ask for a rebuild with an ', el('code', {}, 'app.rebuild'),
+          ' message from the Mailbox view.'))));
 
     container.appendChild(el('section', { class: 'section' },
       el('h2', {}, 'Message kinds'),

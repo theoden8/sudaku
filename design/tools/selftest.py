@@ -206,6 +206,28 @@ def check_designer_roundtrip(context):
            'the acked message was not archived with its result')
 
 
+@check('app.build points the workspace at a web build, and refuses bad ones')
+def check_app_build(context):
+    # design/web holds an index.html, so it stands in for a real build directory
+    # without needing a Flutter toolchain in the sandbox.
+    result = send_and_apply('app.build', 'Record a build',
+                            {'path': 'design/web', 'commit': 'deadbeefcafe1234',
+                             'flutter': '3.38.6'})
+    expect(not result['failed'], f'app.build failed: {result["failed"]}')
+    bundle, _ = build_tool.build()
+    app = bundle['app']
+    expect(app['present'], 'the recorded build is not reported as present')
+    expect(app['path'] == 'design/web', f'wrong path recorded: {app["path"]}')
+    expect(app['commit'] == 'deadbeefcafe1234', 'the commit was not recorded')
+    expect(app['url'] == '/app/', 'the app should be served at /app/')
+
+    result = send_and_apply('app.build', 'Missing build', {'path': 'no/such/build'})
+    expect(result['failed'], 'a missing build directory was accepted')
+
+    result = send_and_apply('app.build', 'Escaping path', {'path': '/etc'})
+    expect(result['failed'], 'an absolute path was accepted')
+
+
 @check('the built bundle is also emitted for file:// use')
 def check_bundle_js(context):
     bundle, _ = build_tool.build()

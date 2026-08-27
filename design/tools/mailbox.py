@@ -262,6 +262,37 @@ def apply_resync(message: dict) -> list:
     return changes
 
 
+def apply_app_build(message: dict) -> list:
+    """Record where a Flutter web build lives, so the workspace can serve it.
+
+    The build itself is gitignored output; only the pointer is kept, in the
+    mailbox state. serve.py mounts it at /app/ and the workspace links to it.
+    """
+    payload = message.get('payload') or {}
+    path = payload.get('path', 'build/web')
+    if os.path.isabs(path) or path.startswith('..'):
+        raise ApplyError(f'app build path must be repo-relative: {path}')
+    target = os.path.join(w.REPO_ROOT, path)
+    if not os.path.isdir(target):
+        raise ApplyError(f'no build at {path}; run: '
+                         'fvm flutter build web --base-href /app/')
+    if not os.path.exists(os.path.join(target, 'index.html')):
+        raise ApplyError(f'{path} has no index.html; it is not a web build')
+
+    state = w.load_state()
+    state['appBuild'] = {
+        'path': path,
+        'commit': payload.get('commit', ''),
+        'flutter': payload.get('flutter', ''),
+        'builtAt': payload.get('builtAt') or message['created'],
+        'from': message['id'],
+    }
+    w.save_state(state)
+    return [f'app build: {path}'
+            + (f" @ {state['appBuild']['commit'][:8]}" if state['appBuild']['commit'] else '')
+            + ' (served at /app/ while serve.py runs)']
+
+
 def apply_note(message: dict) -> list:
     return ['note recorded; nothing to apply']
 
@@ -272,6 +303,7 @@ HANDLERS = {
     'screens.upsert': apply_screens_upsert,
     'snapshot': apply_snapshot,
     'resync': apply_resync,
+    'app.build': apply_app_build,
     'note': apply_note,
 }
 

@@ -27,6 +27,7 @@ fvm flutter run
 # Build
 fvm flutter build apk --release --flavor fdroid    # Android
 fvm flutter build linux --release                   # Linux
+fvm flutter build web --release --base-href /app/  # Web (design workspace serves it at /app/)
 fvm flutter build macos --release                   # macOS
 
 # FFI integration tests (Linux)
@@ -43,6 +44,7 @@ python3 design/tools/extract_tokens.py --check   # tokens vs lib/main.dart
 python3 design/tools/build.py --check            # validate design source
 python3 design/tools/selftest.py                 # end-to-end loop test
 python3 design/tools/export_cards.py             # cards for a Claude Design project
+python3 design/tools/mailbox.py send --kind app.build --subject "..."   # after a web build
 ```
 
 ## Documentation

@@ -31,6 +31,7 @@ import mailbox as mailbox_tool  # noqa: E402
 import workspace_lib as w  # noqa: E402
 
 INDEX_PATH = '/design/web/index.html'
+APP_PREFIX = '/app/'
 POLL_SECONDS = 1.0
 
 _subscribers: list = []
@@ -112,6 +113,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=w.REPO_ROOT, **kwargs)
 
+    def translate_path(self, path):
+        """Map /app/... onto the Flutter web build recorded by an app.build message."""
+        route = path.split('?')[0].split('#')[0]
+        if route.startswith(APP_PREFIX):
+            app = build_tool.app_build()
+            base = os.path.join(w.REPO_ROOT, app['path'])
+            rest = route[len(APP_PREFIX):]
+            # Reuse the base implementation for its traversal defences, then
+            # re-root the result inside the build directory.
+            inside = super().translate_path('/' + rest)
+            relative = os.path.relpath(inside, w.REPO_ROOT)
+            return os.path.join(base, relative) if relative != '.' else base
+        return super().translate_path(path)
+
     # -- helpers ---------------------------------------------------------
     def send_json(self, payload, status: int = 200) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
@@ -138,6 +153,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_response(302)
             self.send_header('Location', INDEX_PATH)
             self.end_headers()
+            return
+        if self.path == '/app':
+            self.send_response(302)
+            self.send_header('Location', APP_PREFIX)
+            self.end_headers()
+            return
+        if self.path.startswith(APP_PREFIX) and not build_tool.app_build()['present']:
+            body = ('No web build yet. Build it and tell the workspace:\n\n'
+                    '  fvm flutter build web --release --base-href /app/\n'
+                    '  python3 design/tools/mailbox.py send --kind app.build \\\n'
+                    '      --subject "Rebuilt the web app"\n').encode('utf-8')
+            self.send_response(404)
+            self.send_header('Content-Type', 'text/plain; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
         if self.path.startswith('/api/'):
             return self.api_get()

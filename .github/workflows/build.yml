@@ -37,6 +37,56 @@ jobs:
       - name: Design workspace self-test
         run: python3 design/tools/selftest.py
 
+      # The web build is what a designer actually plays with, and it is the
+      # only thing that proves the dart:ffi split still compiles for web.
+      - name: Setup Flutter (for Dart SDK)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.6'
+          channel: 'stable'
+
+      - name: Cache fvm Flutter SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.fvm/versions
+          key: fvm-${{ runner.os }}-${{ hashFiles('**/.fvmrc') }}
+          restore-keys: |
+            fvm-${{ runner.os }}-
+
+      - name: Install fvm
+        run: |
+          dart pub global activate fvm
+          echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
+
+      - name: Setup Flutter with fvm
+        run: |
+          fvm install
+          fvm use --force
+
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+            .dart_tool
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Get dependencies
+        run: fvm flutter pub get --enforce-lockfile
+
+      # --base-href /app/ matches where design/tools/serve.py mounts it.
+      - name: Build web app
+        run: fvm flutter build web --release --base-href /app/
+
+      - name: Upload web app
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-app
+          path: build/web
+          if-no-files-found: error
+
   build-android-linux:
     name: Build Android & Linux
     runs-on: ubuntu-latest

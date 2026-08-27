@@ -77,6 +77,26 @@ python3 design/tools/mailbox.py send --kind tokens.patch \
               "reason": "The current cream reads grey next to the ink."}'
 ```
 
+## The live app
+
+The previews approximate the Flutter widgets. For the real thing, build the app
+for web and tell the workspace where it landed:
+
+```bash
+fvm flutter build web --release --base-href /app/
+python3 design/tools/mailbox.py send --kind app.build \
+    --subject "Rebuilt the web app" --payload '{"commit": "'$(git rev-parse HEAD)'"}'
+python3 design/tools/mailbox.py apply      # serve.py does this on its own
+```
+
+`serve.py` then mounts it at `/app/` and an **Open the app** link appears in the
+workspace header. A designer who wants it refreshed sends an `app.rebuild`
+message; only the agent can actually run the build.
+
+The web build has no native solver — `dart:ffi` does not exist there — so
+puzzles come from the bundled files and difficulty reads as unknown. Everything
+about layout, colour and interaction is the real app.
+
 ## Sending it to Claude Design
 
 `python3 design/tools/export_cards.py` writes the library out as standalone

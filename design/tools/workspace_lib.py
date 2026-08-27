@@ -242,12 +242,14 @@ MESSAGE_KINDS = {
     'screens.upsert': ('workspace', 'Add, replace or remove screen specs'),
     'snapshot': ('workspace', 'Attach screenshot paths to screens, per theme'),
     'resync': ('workspace', 'Re-extract tokens from lib/main.dart, then rebuild'),
+    'app.build': ('workspace', 'Point the workspace at a fresh Flutter web build of the app'),
     'note': ('workspace', 'Plain message shown in the designer feed'),
     # designer -> agent (land in outbox/, read by `mailbox.py read`)
     'design.request': ('agent', 'Freeform change request from the designer'),
     'token.proposal': ('agent', 'Proposed token values, same shape as tokens.patch'),
     'component.feedback': ('agent', 'Feedback pinned to one component'),
     'approval': ('agent', 'Designer sign-off on a component, screen or theme'),
+    'app.rebuild': ('agent', 'Ask for the web app to be rebuilt from current code'),
 }
 
 WORKSPACE_KINDS = tuple(k for k, (aud, _) in MESSAGE_KINDS.items() if aud == 'workspace')

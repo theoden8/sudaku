@@ -112,6 +112,10 @@ class Sudoku {
     int maxAttempts = 10,
     int timeoutMs = 5000,
   }) {
+    // Without the native solver (the web build) there is nothing to attempt:
+    // callers fall back to the bundled puzzle files.
+    if (!SudokuNative.isSupported) return null;
+
     double currentDifficulty = difficulty;
 
     for (int attempt = 0; attempt < maxAttempts; attempt++) {

@@ -258,6 +258,26 @@ def validate(source: dict, themes: list, palette: dict, issues: list) -> None:
                 issues.append(Issue('error', where, f'unknown token {pair.get(side)!r}'))
 
 
+def app_build() -> dict:
+    """Where the Flutter web build is, and whether it is actually there.
+
+    Recorded by an `app.build` message; the directory is gitignored output, so
+    the pointer can outlive the build and `present` is checked every build.
+    """
+    recorded = (w.load_state().get('appBuild') or {}) if os.path.isdir(w.MAILBOX_DIR) else {}
+    path = recorded.get('path', 'build/web')
+    present = os.path.exists(os.path.join(w.REPO_ROOT, path, 'index.html'))
+    return {
+        'path': path,
+        'present': present,
+        'url': '/app/',
+        'commit': recorded.get('commit', ''),
+        'flutter': recorded.get('flutter', ''),
+        'builtAt': recorded.get('builtAt', ''),
+        'recorded': bool(recorded),
+    }
+
+
 def mailbox_snapshot() -> dict:
     """Point-in-time mailbox view, so the bundle works without the server."""
     if not os.path.isdir(w.MAILBOX_DIR):
@@ -305,6 +325,7 @@ def build(include_mailbox: bool = True) -> tuple:
         'issues': issues,
         'messageKinds': {kind: {'audience': audience, 'description': description}
                          for kind, (audience, description) in w.MESSAGE_KINDS.items()},
+        'app': app_build(),
         'mailbox': mailbox_snapshot() if include_mailbox else {'present': False},
     }
     return bundle, issues

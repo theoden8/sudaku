@@ -69,7 +69,15 @@ python3 design/tools/mailbox.py send --kind resync \
     --subject "What changed" --body "Why"           # after editing Dart colours
 python3 design/tools/mailbox.py apply               # apply + rebuild the workspace
 python3 design/tools/mailbox.py ack <message-id>    # close a designer request
+
+# after changing the app, give the designer the real thing to play with:
+fvm flutter build web --release --base-href /app/
+python3 design/tools/mailbox.py send --kind app.build --subject "Rebuilt the web app"
 ```
+
+**`lib/sudoku_native.dart` is a conditional export**, not an implementation:
+`dart:ffi` on native, a stub on web. Keep both sides of `lib/src/` in step, or
+the web build in CI breaks.
 
 **When you change a theme colour in `lib/main.dart`**, re-extract the design
 tokens with `python3 design/tools/extract_tokens.py` (or send a `resync`

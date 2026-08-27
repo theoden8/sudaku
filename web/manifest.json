@@ -1,0 +1,24 @@
+{
+    "name": "Sudaku",
+    "short_name": "Sudaku",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F5F5F5",
+    "theme_color": "#667EEA",
+    "description": "Solve sudoku by creating rules. Sudaku automates the bookkeeping; you keep the strategy.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

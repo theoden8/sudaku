@@ -56,6 +56,14 @@
     // Rebuilding is a server action; a snapshot has nothing to rebuild.
     qs('#btn-rebuild').hidden = Store.snapshot;
 
+    // The app link only works while serve.py is mounting the build at /app/.
+    const app = Store.bundle.app || {};
+    const appLink = qs('#app-link');
+    appLink.hidden = !(app.present && Store.online);
+    appLink.title = app.builtAt
+      ? `Flutter web build${app.commit ? ' ' + app.commit.slice(0, 8) : ''}, built ${UI.ago(app.builtAt)}`
+      : 'The Flutter web build of Sudaku, served by this workspace';
+
     const edits = Data.editCount();
     const summary = qs('#edit-summary');
     summary.hidden = !edits;
