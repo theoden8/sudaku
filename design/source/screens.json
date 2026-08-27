@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "note": "Screen inventory for the design workspace, mirroring doc/interface.md. Patched by coding agents through 'screens.upsert' messages; screenshot paths are attached by 'snapshot' messages.",
+  "breakpoints": [
+    {"id": "compact", "label": "Compact phone", "width": 320, "height": 640, "note": "Narrowest supported width; the tutorial navigation row is tuned for it."},
+    {"id": "phone", "label": "Phone", "width": 390, "height": 844, "note": "Reference portrait device."},
+    {"id": "phone-landscape", "label": "Phone, landscape", "width": 844, "height": 390, "note": "Grid left, constraint list right."},
+    {"id": "tablet", "label": "Tablet", "width": 834, "height": 1112, "note": "Max sizes kick in so elements stop growing."},
+    {"id": "desktop", "label": "Desktop", "width": 1280, "height": 800, "note": "Linux/macOS builds; assistant screen caps at 600px wide."}
+  ],
+  "sample": {
+    "size": 3,
+    "source": "First puzzle of assets/top1465, as used by the screenshot tour (doc/screenshots.md).",
+    "puzzle": "4...3.......6..8..........1....5..9..8....6...7.2........1.27..5.3....4.9........",
+    "solution": ["468931527", "751624839", "392578461", "134756298", "289413675", "675289314", "846192753", "513867942", "927345186"],
+    "filled": [29],
+    "inferred": [51, 67],
+    "selected": [40],
+    "lesson": [36, 37, 38],
+    "domains": {
+      "1": [6, 9],
+      "13": [2, 4],
+      "22": [7, 8],
+      "39": [4, 9],
+      "41": [3, 6],
+      "60": [1, 5, 9]
+    },
+    "constraints": [
+      {"id": "oneof-1", "type": "OneOf", "token": "constraintOneOf", "label": "One of {1}", "cells": [27, 49, 74], "status": "active", "note": "Exactly one of these cells holds a 1 (cell 27 does)."},
+      {"id": "equal-1", "type": "Equal", "token": "constraintEqual", "label": "Equivalence", "cells": [8, 74], "status": "active", "note": "Both cells resolve to 7."},
+      {"id": "alldiff-1", "type": "AllDiff", "token": "constraintAllDiff", "label": "All different {3,4,6}", "cells": [29, 51, 67], "status": "selected", "note": "Selected in the list, so its cells are highlighted on the grid."}
+    ]
+  },
+  "screens": [
+    {
+      "id": "menu",
+      "name": "Menu",
+      "file": "lib/MenuScreen.dart",
+      "doc": "doc/interface.md",
+      "summary": "Entry point: animated grid logo, gradient PLAY (and CONTINUE when a puzzle is saved), decorative rotated grids, theme button and overflow menu.",
+      "components": ["logo", "primary-button", "app-bar", "dialog"],
+      "tokens": ["background", "logoColorPrimary", "logoColorSecondary", "subtitleColor", "primaryPurple", "secondaryPurple", "success", "successLight", "iconColor"],
+      "layout": {
+        "portrait": "Logo, then buttons, stacked and centred; sizes scale with shortestSide and are capped so tablets do not get an oversized mark.",
+        "landscape": "Same stack, scaled down by FittedBox; decoration grids stay partially off-screen."
+      },
+      "states": ["Fresh install (PLAY only)", "Saved puzzle present (CONTINUE + reduced PLAY)", "Theme dialog open"],
+      "notes": ["Overflow menu holds Theme, Trophy Room and Debug logs."],
+      "screenshots": {}
+    },
+    {
+      "id": "size-select",
+      "name": "Size selection",
+      "file": "lib/MenuScreen.dart",
+      "doc": "doc/interface.md",
+      "summary": "Dialog offering 4x4 / 9x9 / 16x16 as gradient cards with mini grid previews; START appears once a size is chosen.",
+      "components": ["size-cards", "primary-button", "dialog"],
+      "tokens": ["success", "successLight", "accent", "accentLight", "constraintPurple", "constraintPurpleLight", "surface"],
+      "layout": {
+        "portrait": "Vertical column, falling back to a scrollable ListView when the cards do not fit.",
+        "landscape": "Horizontal row inside a FittedBox."
+      },
+      "states": ["Nothing selected", "9x9 selected (screenshot tour default)", "Difficulty reset on size change"],
+      "notes": ["Card size: max(120, min(availableHeight * 0.7, availableWidth / 3.5))."],
+      "screenshots": {}
+    },
+    {
+      "id": "sudoku",
+      "name": "Sudoku board",
+      "file": "lib/SudokuScreen.dart",
+      "doc": "doc/interface.md",
+      "summary": "The main solving surface: grid, selection, domain hints, constraint list or inline constraint panel, undo/redo and the toolbar menu.",
+      "components": ["grid", "grid-cell", "constraint-list", "constraint-panel", "app-bar"],
+      "tokens": ["cellBackground", "cellForeground", "cellHintColor", "cellInferColor", "cellSelectionColor", "constraintOneOf", "constraintEqual", "constraintAllDiff", "buttonBackground", "buttonForeground"],
+      "layout": {
+        "portrait": "Grid at min(width, height * 0.7) with the constraint list below in the remaining Expanded space.",
+        "landscape": "Grid at min(height, width - 200), constraint list to the right with a 200px floor."
+      },
+      "states": ["No selection", "Single cell selected", "Multi-select with the constraint panel open", "Constraint selected and its cells highlighted", "Tutorial lesson cells highlighted"],
+      "notes": ["Long-press starts multi-select; an identical constraint is not duplicated, the existing one is highlighted instead."],
+      "screenshots": {}
+    },
+    {
+      "id": "numpad",
+      "name": "Numpad",
+      "file": "lib/SudokuNumpadScreen.dart",
+      "doc": "doc/interface.md",
+      "summary": "Value entry for the selected cell, colour-coded by whether each value is still in the domain.",
+      "components": ["numpad"],
+      "tokens": ["numpadAvailable", "numpadForbidden", "numpadUnconstrained", "numpadSelected", "numpadDisabledBg", "numpadDisabledFg", "numpadTextOnColored", "numpadTextOnLight"],
+      "layout": {
+        "portrait": "Key grid centred with the action button below.",
+        "landscape": "Same, with the grid shrunk to leave room for the button."
+      },
+      "states": ["All values available", "Some values eliminated", "Value already set (selected key)", "16x16 grid with A-G keys"],
+      "notes": [],
+      "screenshots": {}
+    },
+    {
+      "id": "assist",
+      "name": "Assistant settings",
+      "file": "lib/SudokuAssistScreen.dart",
+      "doc": "doc/sudoku-assist.md",
+      "summary": "Constraint management: default rules, auto-complete, and the list of constraints with their conditions and status.",
+      "components": ["constraint-list", "app-bar"],
+      "tokens": ["surface", "foreground", "mutedPrimary", "green", "red", "yellow"],
+      "layout": {
+        "portrait": "Single column, ConstrainedBox caps content at 600px wide.",
+        "landscape": "Identical; centred on wide screens."
+      },
+      "states": ["Defaults only", "User constraints present", "Constraint violated"],
+      "notes": [],
+      "screenshots": {}
+    },
+    {
+      "id": "trophy-room",
+      "name": "Trophy room",
+      "file": "lib/TrophyRoomScreen.dart",
+      "doc": "doc/gamification.md",
+      "summary": "Two tabs: solved puzzle records and achievements grouped into Learning, Completion, Size and Difficulty sections.",
+      "components": ["achievement-card", "app-bar"],
+      "tokens": ["gold", "surface", "foreground", "mutedPrimary", "mutedSecondary", "green"],
+      "layout": {
+        "portrait": "Scrollable cards, one column.",
+        "landscape": "Same list, wider cards."
+      },
+      "states": ["Empty (nothing solved yet)", "Mixed unlocked / in-progress / locked", "Puzzle import result"],
+      "notes": [],
+      "screenshots": {}
+    },
+    {
+      "id": "tutorial",
+      "name": "Tutorial flow",
+      "file": "lib/TutorialHelpPages.dart",
+      "doc": "doc/interface.md",
+      "summary": "Staged lesson over the board: concept pages, guided multi-select, AllDiff application, propagation and a wrap-up, plus the standalone Constraint Help reference.",
+      "components": ["tutorial-help", "grid", "constraint-panel"],
+      "tokens": ["orange", "green", "surface", "dialogTitleColor", "dialogTextColor", "blue"],
+      "layout": {
+        "portrait": "Constraint list left, tutorial button right.",
+        "landscape": "Constraint list on top, tutorial button below."
+      },
+      "states": ["Offer dialog", "Stage 0 concept pages", "Stage 1 waiting for selection", "Stage 2 AllDiff highlighted", "Stage 3 propagation", "Stage 6 completion"],
+      "notes": ["Needs a row, column or box with at least two empty cells; otherwise the menu entry explains why it cannot run."],
+      "screenshots": {}
+    },
+    {
+      "id": "debug-log",
+      "name": "Debug log",
+      "file": "lib/DebugLogScreen.dart",
+      "doc": "doc/interface.md",
+      "summary": "On-device log viewer with level filter, auto-scroll, copy-all and clear; the only way to read logs from a release build.",
+      "components": ["app-bar"],
+      "tokens": ["surface", "foreground", "mutedPrimary", "green", "yellow", "red", "blue"],
+      "layout": {
+        "portrait": "Full-height monospace list with a filter row on top.",
+        "landscape": "Identical."
+      },
+      "states": ["Empty buffer", "Mixed levels", "Filtered to warnings and above"],
+      "notes": ["Entries are colour-coded by level and selectable; the buffer is a ring of DebugLog.maxEntries lines."],
+      "screenshots": {}
+    }
+  ]
+}

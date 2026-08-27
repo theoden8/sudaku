@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "note": "Proposed token values that are not in lib/main.dart yet. Written by 'tokens.patch' mailbox messages, cleared automatically by 'resync' once the Dart source catches up. The workspace renders these as pending, showing current -> proposed.",
+  "palette": {},
+  "themes": {}
+}

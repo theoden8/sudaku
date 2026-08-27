@@ -2,6 +2,28 @@
 
 Sudaku includes a native C library (`sudoku_native`) that provides puzzle generation, solving, and difficulty estimation. The library uses FFI (Foreign Function Interface) to communicate between Dart/Flutter and the native code.
 
+## Platform split
+
+`dart:ffi` does not exist on the web, so `lib/sudoku_native.dart` is a
+conditional export rather than an implementation:
+
+```dart
+export 'src/sudoku_native_stub.dart'
+    if (dart.library.io) 'src/sudoku_native_ffi.dart';
+```
+
+- `lib/src/sudoku_native_ffi.dart` - the real binding, on every platform with `dart:io`.
+- `lib/src/sudoku_native_stub.dart` - the web build. `generate()` and
+  `estimateDifficulty()` return null and `solve()` throws; `isSupported` is
+  `false`.
+
+Callers do not branch on platform: they already had to handle the null a failed
+native call returns, so on web the app falls back to the bundled puzzle files
+(`assets/top1465`, `assets/top44`) and shows difficulty as unknown.
+`Sudoku.generate` checks `SudokuNative.isSupported` and returns immediately
+instead of retrying a call that cannot succeed. Compiling the C to wasm would
+give the web build the real solver; until then the stub keeps it honest.
+
 ## Features
 
 ### Puzzle Generation
